@@ -6,6 +6,7 @@ const { verifyTokenLogin } = require('../utils/authUtils');
 const Joi = require('joi');
 const prisma = new PrismaClient();
 const userSecret = process.env.USER_SECRET;
+const bcrypt = require('bcrypt');
 
 const loginSchema = Joi.object({
     usr: Joi.string().email().required().messages({
