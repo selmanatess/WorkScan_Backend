@@ -3,15 +3,26 @@ const router = express.Router();
 const jwt = require('jsonwebtoken');
 const { PrismaClient } = require('../generated/prisma');
 const { verifyTokenLogin } = require('../utils/authUtils');
+const Joi = require('joi');
 const prisma = new PrismaClient();
 const userSecret = process.env.USER_SECRET;
 
+const loginSchema = Joi.object({
+    usr: Joi.string().email().required().messages({
+        'string.email': 'Geçerli bir e-posta adresi girin.',
+        'any.required': 'E-posta alanı zorunlu.'
+    }),
+    passw: Joi.string().min(8).required().messages({
+        'string.min': 'Şifre en az 8 karakter olmalı.',
+        'any.required': 'Şifre alanı zorunlu.'
+    }),
+});
 
 router.post('/login', async (req, res) => {
-    const { usr, passw } = req.body;
+    const { error } = loginSchema.validate(req.body);
+    if (error) return res.status(400).json({ error: error.details[0].message });
 
-    if (!usr || !passw)
-        return res.status(400).json({ error: "Req Params" });
+    const { usr, passw } = req.body;
 
     try {
         const user = await prisma.personel.findFirst({
@@ -43,5 +54,8 @@ router.post('/login', async (req, res) => {
         res.status(500).json({ error: "Sunucu hatası" });
     }
 });
+
+
+
 
 module.exports = router;
