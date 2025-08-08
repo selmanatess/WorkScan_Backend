@@ -1,10 +1,9 @@
 // utils/authUtils.js
 const jwt = require('jsonwebtoken');
-const userSecret = process.env.USER_SECRET;
 
-async function verifyTokenLogin(token) {
+async function verifyTokenLogin(token,secret) {
     try {
-        const decoded = await jwt.verify(token, userSecret);
+        const decoded = await jwt.verify(token, secret);
         return decoded || false;
     } catch {
         return false;

@@ -24,7 +24,7 @@ router.post('/login', async (req, res) => {
         if (!user) return res.status(404).json({ error: "Hatalı Bilgiler" });
 
         if (user.token) {
-            const decoded = await verifyTokenLogin(user.token);
+            const decoded = await verifyTokenLogin(user.token,userSecret);
             if (decoded) {
                 return res.json({ message: 'Giriş başarılı!', token: user.token });
             }

@@ -74,7 +74,7 @@ router.post("/qrLogin", async (req, res) => {
         return res.status(401).json({ message: 'No token provided' });
     }
 
-    const tknDec = await verifyTokenLogin(token);
+    const tknDec = await verifyTokenLogin(token,qrSecret);
     if (!tknDec) {
         return res.status(404).json({ message: 'Provided token not founded.' });
     }
