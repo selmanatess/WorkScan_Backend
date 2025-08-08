@@ -21,6 +21,7 @@ model organisation_admin {
   surname       String @db.VarChar(50)
   email         String @db.VarChar(50)
   password_hash String
+  token         String?
 }
 
 model personel {
