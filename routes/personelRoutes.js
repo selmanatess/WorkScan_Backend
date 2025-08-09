@@ -19,9 +19,15 @@ const loginSchema = Joi.object({
     }),
 });
 
+const convertBigInt = (obj) => {
+    return JSON.parse(JSON.stringify(obj, (key, value) =>
+        typeof value === 'bigint' ? value.toString() : value
+    ));
+};
+
 router.post('/login', async (req, res) => {
     const { error } = loginSchema.validate(req.body);
-    if (error) return res.status(400).json({ error: error.details[0].message });
+    if (error) return res.status(400).end();
 
     const { usr, passw } = req.body;
 
@@ -33,12 +39,12 @@ router.post('/login', async (req, res) => {
             },
         });
 
-        if (!user) return res.status(404).json({ error: "Hatalı Bilgiler" });
+        if (!user) return res.status(404).end();
 
         if (user.token) {
             const decoded = await verifyTokenLogin(user.token,userSecret);
             if (decoded) {
-                return res.json({ message: 'Giriş başarılı!', token: user.token });
+                return res.json({token: user.token });
             }
         }
 
@@ -49,14 +55,88 @@ router.post('/login', async (req, res) => {
             data: { token: token },
         });
         
-        res.json({ message: 'Giriş başarılı!', token });
+        res.json({token });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: "Sunucu hatası" });
+        res.status(500).end();
     }
 });
 
 
+router.get('/logs', async (req, res) => {
+    const tokenR = req.headers['authorization'];
+    const { count, start } = req.body;
+    const tokenL = tokenR?.split(" ");
+    const token = tokenL?.[1];
 
+    if (!token) 
+        return res.status(401).end();
+
+    const tknDec = await verifyTokenLogin(token, userSecret);
+    if (!tknDec) 
+        return res.status(404).end();
+
+    if (count == null) 
+        return res.status(400).end();
+
+    if (start == null) 
+        return res.status(400).end();
+
+    try {
+        const records = await prisma.entrance_exit_log.findMany({
+            where: {
+                personel_id: tknDec.usrId,
+            },
+            skip: parseInt(start), // start index
+            take: parseInt(count), // kaç kayıt çekileceği
+            orderBy: {
+                created_at: 'desc'
+            }
+        });
+
+        
+
+        return res.status(200).send(convertBigInt(records));
+    } catch (error) {
+        return res.status(500).end();
+    }
+});
+
+
+router.get('/',async (req,res)=>{
+    const tokenR = req.headers['authorization'];
+    const tokenL = tokenR?.split(" ");
+    const token = tokenL?.[1];
+
+    if (!token) 
+        return res.status(401).end();
+
+    const tknDec = await verifyTokenLogin(token, userSecret);
+    if (!tknDec) 
+        return res.status(404).end();
+
+    const personel = await prisma.personel.findFirst({
+        where: { id: tknDec.usrId },
+        select: {
+            name: true,
+            surname: true,
+            email: true,
+            hire_date: true,
+            position: {
+            select: {
+                title: true,
+            },
+            },
+        },
+    });
+
+    if(!personel){
+        return res.status(404).end();
+    }
+
+    res.status(200).send(convertBigInt(personel));
+
+
+});
 
 module.exports = router;

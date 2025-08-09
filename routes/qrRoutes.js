@@ -8,14 +8,34 @@ const qrSecret = process.env.QR_SECRET;
 const crypto = require('crypto');
 const { verifyTokenLogin } = require('../utils/authUtils');
 
-function createQRData() {
+
+function parseTimeoutToMs(timeOut) {
+    // Regex ile sayıyı ve birimi ayır
+    const match = timeOut.match(/^(\d+)(s|m|h|d|y)$/);
+    if (!match) return null; // geçersiz format
+    
+    const value = parseInt(match[1], 10);
+    const unit = match[2];
+
+    switch (unit) {
+        case 's': return value * 1000;                  // saniye
+        case 'm': return value * 60 * 1000;             // dakika
+        case 'h': return value * 60 * 60 * 1000;        // saat
+        case 'd': return value * 24 * 60 * 60 * 1000;   // gün
+        case 'y': return value * 365 * 24 * 60 * 60 * 1000; // yıl (365 gün)
+        default: return null;
+    }
+}
+
+function createQRData(timeOut) {
     const code = crypto.randomUUID();
-    const exp = Date.now() + 30 * 1000;
+    const ms = parseTimeoutToMs(timeOut);
+    const exp = Date.now() + ms;
     return { code, exp };
 }
 
 async function generateQRCode(timeOut = '30s') {
-    const qrData = createQRData();
+    const qrData = createQRData(timeOut);
     const qrString = JSON.stringify(qrData);
     const token = jwt.sign({ qrString: qrString }, qrSecret, {
         expiresIn: timeOut
@@ -60,47 +80,52 @@ async function entranceOrExit(personelId) {
         });
         return { action: 'exit'};
     } else {
-        return { action: 'none', message: 'Bugün için çıkış yapılmış.' };
+        return { action: 'none'};
     }
 }
 
-router.post("/qrLogin", async (req, res) => {
+router.post("/login", async (req, res) => {
     const tokenR = req.headers['authorization'];
     const { qrToken } = req.body;
     const tokenL = tokenR.split(" ");
     const token = tokenL[1];
 
-    if (!token) {
-        return res.status(401).json({ message: 'No token provided' });
-    }
+    if (!token) 
+        return res.status(401).end();
+    
 
     const tknDec = await verifyTokenLogin(token,qrSecret);
-    if (!tknDec) {
-        return res.status(404).json({ message: 'Provided token not founded.' });
-    }
+    if (!tknDec) 
+        return res.status(404).end();
+    
 
-    if (!qrToken) {
-        return res.status(400).json({ success: false, message: 'Token eksik' });
-    }
+    if (!qrToken) 
+        return res.status(400).end();
+    
 
     try {
         const decoded = jwt.verify(qrToken, qrSecret);
         const userId = tknDec.usrId;
         return res.json(await entranceOrExit(BigInt(userId)));
     } catch (err) {
-        return res.status(401).json({ success: false, message: 'Geçersiz veya süresi dolmuş token' });
+        return res.status(401).json({"exp":true});//qr kodun süresi dolmuş
     }
 });
 
-router.get("/getQrWithTimeout", async (req, res) => {
-    const { timeOut } = req.body;
+
+router.get("/", async (req, res) => {
+    let { timeOut } = req.body;
+    if (!timeOut) timeOut = '30s';
+
+    const timeFormatRegex = /^\d+(s|m|h|d|y)$/;
+
+    if (!timeFormatRegex.test(timeOut)) {
+        return res.status(400).end();
+    }
+
     const qrCode = await generateQRCode(timeOut);
     res.json(qrCode);
 });
 
-router.get("/getQr", async (req, res) => {
-    const qrCode = await generateQRCode();
-    res.json(qrCode);
-});
 
 module.exports = router;

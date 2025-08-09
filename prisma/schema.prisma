@@ -13,6 +13,7 @@ model entrance_exit_log {
   personel_id   BigInt
   entrance_time DateTime  @default(now()) @db.Timestamptz(6)
   exit_time     DateTime? @db.Timestamptz(6)
+  created_at    DateTime @default(now())
 }
 
 model organisation_admin {
@@ -36,10 +37,12 @@ model personel {
   created_at    DateTime? @default(now()) @db.Timestamptz(6)
   is_active     Boolean?  @default(true)
   token         String?
+  position    position? @relation(fields: [position_id], references: [id])
 }
 
 model position {
-  id          Int     @id @default(autoincrement())
+  id          Int       @id @default(autoincrement())
   title       String  @db.VarChar(100)
   description String? @db.VarChar(250)
+  personels   personel[]
 }
