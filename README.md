@@ -11,6 +11,26 @@ Bu doküman, proje içerisindeki `/personel` ve `/qr` endpoint'lerinin kullanım
 - **Content-Type:** `application/json`
 - **Yetkilendirme:** Token bazlı JWT sistemi kullanılmaktadır. Yetkilendirme gereken endpointlerde `Authorization` header'ında `Bearer <token>` formatında token gönderilmelidir.
 
+
+
+---
+# Başlarken
+
+## Örnek `.env` Dosyası
+
+```
+DATABASE_URL="postgresql://postgres:passw@localhost:5432/dbname"
+USER_SECRET=qr_secret
+QR_SECRET=user_secret
+```
+
+## Veri Tabanı Kurulumu
+`.env` dosyası yukarıda verilen yönergelere göre düzenlenir ve terminalde aşağıdaki komut çalıştırılır.
+```
+npx prisma db push
+```
+
+
 ---
 
 # `/personel` Endpointleri
@@ -246,20 +266,5 @@ QR kod ve JWT token ile personelin giriş-çıkış durumunu (giriş, çıkış 
 * JWT token doğrulama için kullanılan `userSecret` ve `qrSecret` .env dosyasında tanımlanmalıdır.
 * Büyük sayı değerleri (BigInt) JSON string olarak gönderilir.
 
----
-
-# Örnek `.env` Dosyası
-
-```
-DATABASE_URL="postgresql://postgres:passw@localhost:5432/dbname"
-USER_SECRET=qr_secret
-QR_SECRET=user_secret
-```
-
-# Veri Tabanı Kurulumu
-`.env` dosyası yukarıda verilen yönergelere göre düzenlenir ve terminalde aşağıdaki komut çalıştırılır.
-```
-npx prisma db push
-```
 
 ---
