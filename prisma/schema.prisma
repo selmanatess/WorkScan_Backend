@@ -16,13 +16,24 @@ model entrance_exit_log {
   created_at    DateTime @default(now())
 }
 
+model organisation{
+  id            Int    @id @default(autoincrement())
+  name          String @db.VarChar(50)
+  current_qr_token    String?
+  createdAt     DateTime @default(now())
+  organisation_admins   organisation_admin[]
+  personels   personel[]
+}
+
 model organisation_admin {
-  id            Int    @id
+  id            Int    @id @default(autoincrement())
   name          String @db.VarChar(50)
   surname       String @db.VarChar(50)
+  organisation_id Int
   email         String @db.VarChar(50)
   password_hash String
   token         String?
+  organisation    organisation? @relation(fields: [organisation_id], references: [id])
 }
 
 model personel {
@@ -33,11 +44,13 @@ model personel {
   password_hash String
   phone         String    @db.VarChar(10)
   position_id   Int?
+  organisation_id Int
   hire_date     DateTime  @db.Date
   created_at    DateTime? @default(now()) @db.Timestamptz(6)
   is_active     Boolean?  @default(true)
   token         String?
   position    position? @relation(fields: [position_id], references: [id])
+  organisation    organisation? @relation(fields: [organisation_id], references: [id])
 }
 
 model position {
